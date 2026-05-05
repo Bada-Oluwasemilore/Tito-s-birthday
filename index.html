@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Tito - The Birthday Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600&family=Montserrat:wght@300;600;900&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        :root {
+            --deep-purple: #2b1d2d;
+            --magazine-tan: #faf9f6;
+            --gold: #c5a028;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100vh; background: #0f0b0f; font-family: "Montserrat", sans-serif; overflow: hidden; display: flex; justify-content: center; align-items: center; }
+
+        /* REVEAL SCREEN */
+        #reveal-screen { position: fixed; inset: 0; background: var(--deep-purple); display: flex; justify-content: center; align-items: center; z-index: 2000; transition: opacity 1s ease; }
+        #reveal-btn { padding: 12px 30px; font-size: 0.8rem; font-weight: 600; text-transform: uppercase; letter-spacing: 5px; background: transparent; color: white; border: 1px solid rgba(255,255,255,0.4); cursor: pointer; }
+
+        /* MAGAZINE STACK */
+        .magazine-stack { position: relative; width: 92vw; height: 85vh; max-width: 400px; max-height: 750px; display: none; }
+        .page { position: absolute; inset: 0; background: white; box-shadow: 0 15px 45px rgba(0,0,0,0.5); transition: transform 0.8s cubic-bezier(0.19, 1, 0.22, 1), opacity 0.6s; overflow: hidden; border-radius: 8px; cursor: pointer; }
+
+        #p1 { z-index: 500; } #p2 { z-index: 400; } #p3 { z-index: 300; } #p4 { z-index: 200; } #p5 { z-index: 100; }
+        .page.removed { transform: translateY(-115%) rotate(-5deg); opacity: 0; pointer-events: none; }
+
+        /* COVER DESIGN */
+        .cover-content { background: linear-gradient(180deg, #3b283d 0%, #120d13 100%); height: 100%; width: 100%; display: flex; flex-direction: column; align-items: center; position: relative; color: white; padding-top: 60px; overflow: hidden; }
+        .mag-header-left { position: absolute; top: 25px; left: 20px; text-align: left; z-index: 10; }
+        .mag-header-left .bold-hb { font-weight: 900; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 2px; color: var(--gold); display: block; margin-bottom: 2px; }
+        
+        /* DATE LINE - MOVED TO TOP RIGHT FOR VISIBILITY */
+        .date-line { 
+            position: absolute; top: 25px; right: 20px; text-align: right; 
+            font-size: 0.6rem; letter-spacing: 2px; z-index: 10; 
+            border-right: 2px solid var(--gold); padding-right: 10px; 
+            font-weight: 600; color: var(--gold); 
+        }
+
+        .main-name { font-family: 'Playfair Display', serif; font-size: 2.5rem; line-height: 0.85; text-align: center; z-index: 1; margin: 0; letter-spacing: -2px; }
+        .cover-img { position: absolute; bottom: 0; width: 100%; height: 75%; object-fit: contain; object-position: bottom; z-index: 2; }
+
+        /* LETTER PAGE */
+        .letter-page { background: var(--magazine-tan); height: 100%; padding: 40px 25px; color: #333; display: flex; flex-direction: column; position: relative; }
+        .letter-header { font-family: 'Playfair Display'; font-size: 1.3rem; font-weight: 700; margin-bottom: 15px; color: var(--deep-purple); }
+        .letter-body { font-size: 0.85rem; line-height: 1.6; text-align: left; color: #444; flex-grow: 1; overflow-y: auto; padding-right: 5px; }
+        .sign-off { margin-top: 15px; padding-bottom: 10px; font-family: 'Dancing Script', cursive; font-size: 1.2rem; color: var(--deep-purple); text-align: right; }
+
+        /* GALLERY & VIDEO GRID */
+        .gallery-content { padding: 75px 15px 20px; height: 100%; display: flex; flex-direction: column; background: #fff; }
+        .chap-label { position: absolute; top: 25px; left: 20px; font-family: 'Playfair Display'; font-size: 0.7rem; color: var(--deep-purple); text-transform: uppercase; letter-spacing: 3px; border-bottom: 1px solid var(--gold); z-index: 10; }
+        
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); grid-auto-rows: minmax(160px, auto); gap: 10px; height: 100%; overflow-y: auto; padding-bottom: 20px; }
+        .grid-item { background: #000; border-radius: 4px; overflow: hidden; position: relative; width: 100%; height: 100%; }
+        .grid-item img, .grid-item video { width: 100%; height: 100%; object-fit: contain; display: block; }
+        
+        .span-2 { grid-column: span 2; grid-row: span 2; height: 100%; }
+        .tall { grid-row: span 2; height: 100%; }
+        .grid-item.playing { outline: 3px solid var(--gold); outline-offset: -3px; z-index: 10; transform: scale(0.97); transition: transform 0.4s ease; }
+
+        .secret-overlay { 
+            position: absolute; inset: 0; background: rgba(43, 29, 45, 0.98); color: var(--gold); 
+            display: flex; justify-content: center; align-items: center; text-align: center; 
+            font-family: 'Dancing Script'; font-size: 1.4rem; opacity: 0; 
+            transition: opacity 1.5s ease-in; pointer-events: none; padding: 25px; z-index: 50;
+        }
+        .reveal-final { opacity: 1 !important; }
+
+        .revealed #reveal-screen { opacity: 0; pointer-events: none; }
+        .revealed .magazine-stack { display: block; }
+    </style>
+</head>
+<body>
+
+    <audio id="bg-music" loop preload="auto">
+        <source src="birthday mash/Annie OST(2014) - You're Never Fully Dressed Without A Smile(2014 Film Version).mp3" type="audio/mpeg" />
+    </audio>
+
+    <div id="reveal-screen"><button id="reveal-btn">Open Edition</button></div>
+
+    <div class="magazine-stack">
+        <div class="page" id="p1" onclick="nextPage('p1'); startConfetti();">
+            <div class="cover-content">
+                <div class="mag-header-left"><span class="bold-hb">Happy Birthday</span></div>
+                <div class="date-line">MAY 2026<br>VOL. 24 NO. 01</div>
+                <h1 class="main-name">TITOBILOLUWA<br>ADEOSUN</h1>
+                <img src="birthday mash/ce1a8ac4-2e8b-4347-a530-9a16d1547a10-removebg-preview.png" class="cover-img">
+            </div>
+        </div>
+
+        <div class="page" id="p2" onclick="nextPage('p2')">
+            <div class="letter-page">
+                <h2 class="letter-header">Today is your special day Tito.</h2>
+                <div class="letter-body">
+                     This issue is one I made to serve as a memory of your journey
+            through your time—from the little girl with big dreams to the
+            incredible woman you are today.
+            <br /><br />
+            I hope that as you flip through these pages, you can see the love,
+            joy, and countless moments that have shaped your story. In times
+            when you feel sad or alone, I hope you'll remember this and know I'm
+            here for you whenever you need me.
+            <br /><br />
+            I love you so much, and I'm grateful to be a part of your life.
+            <br /><br />
+            Happy Birthday, Tito! ❤️
+                </div>
+                <div class="sign-off">Hugs and kisses,<br>Your Boyfriend</div>
+            </div>
+        </div>
+
+        <div class="page" id="p3" onclick="nextPage('p3')">
+            <div class="chap-label">I. The Beginning</div>
+            <div class="gallery-content">
+                <div class="grid">
+                    <div class="grid-item span-2"><img src="birthday mash/WhatsApp Image 2026-05-05 at 9.48.18 PM (7).jpeg"></div>
+                    <div class="grid-item tall"><img src="birthday mash/WhatsApp Image 2026-05-05 at 9.48.17 PM.jpeg"></div>
+                    <div class="grid-item"><img src="birthday mash/WhatsApp Image 2026-05-05 at 9.48.11 PM.jpeg"></div>
+                    <div class="grid-item"><img src="birthday mash/WhatsApp Image 2026-05-05 at 9.48.18 PM (3).jpeg"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page" id="p4" onclick="nextPage('p4')">
+            <div class="chap-label">II. My Shayla</div>
+            <div class="gallery-content">
+                <div class="grid video-sequence" data-page="p4">
+                    <div class="grid-item span-2"><video src="birthday mash/WhatsApp Video 2026-05-02 at 8.43.47 PM.mp4" muted playsinline></video></div>
+                    <div class="grid-item"><video src="birthday mash\WhatsApp Video 2026-04-30 at 3.15.54 PM (2).mp4" muted playsinline></video></div>
+                    <div class="grid-item"><video src="birthday mash\WhatsApp Video 2026-05-02 at 8.44.12 PM (5).mp4" muted playsinline></video></div>
+                    <div class="grid-item span-2"><video src="birthday mash/WhatsApp Video 2026-05-02 at 8.44.12 PM (12).mp4" muted playsinline></video></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="page" id="p5">
+            <div class="chap-label">III. The Beautiful Young Woman Now</div>
+            <div class="gallery-content" style="position: relative;">
+                <div class="grid video-sequence" data-page="p5">
+                    <div class="grid-item tall"><video src="birthday mash/WhatsApp Video 2026-04-30 at 3.15.53 PM.mp4" muted playsinline></video></div>
+                    <div class="grid-item"><video src="birthday mash/WhatsApp Video 2026-05-05 at 8.42.34 PM (1).mp4" muted playsinline></video></div>
+                    <div class="grid-item"><video src="birthday mash/WhatsApp Video 2026-05-05 at 8.42.35 PM.mp4" muted playsinline></video></div>
+                    <div class="grid-item span-2"><video src="birthday mash/WhatsApp Video 2026-05-05 at 8.42.34 PM.mp4" muted playsinline></video></div>
+                </div>
+                <div class="secret-overlay" id="final-secret">
+                    You are the most beautiful part of my story. <br><br> Happy Birthday, My Love. ❤️
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const bgMusic = document.getElementById("bg-music");
+
+        document.getElementById("reveal-btn").addEventListener("click", () => {
+            document.body.classList.add("revealed");
+            bgMusic.volume = 1.0;
+            bgMusic.play().catch(() => {
+                document.addEventListener('click', () => bgMusic.play(), { once: true });
+            });
+        });
+
+        function nextPage(id) { 
+            const page = document.getElementById(id);
+            if (page) page.classList.add('removed'); 
+            if(id === 'p3') setTimeout(() => playSequence('p4'), 400);
+            if(id === 'p4') setTimeout(() => playSequence('p5'), 400);
+        }
+
+        function playSequence(pageId) {
+            const container = document.querySelector(`.video-sequence[data-page="${pageId}"]`);
+            if(!container) return;
+            const videos = Array.from(container.querySelectorAll('video'));
+            let currentVid = 0;
+
+            function playNext() {
+                if (currentVid < videos.length) {
+                    videos.forEach(v => v.parentElement.classList.remove('playing'));
+                    const vid = videos[currentVid];
+                    vid.parentElement.classList.add('playing');
+                    vid.currentTime = 0;
+                    vid.play().then(() => {
+                        vid.onended = () => {
+                            currentVid++;
+                            if (currentVid < videos.length) {
+                                playNext();
+                            } else {
+                                // AUTO-FLIP LOGIC
+                                setTimeout(() => {
+                                    if (pageId === 'p4') {
+                                        nextPage('p4');
+                                    } else if (pageId === 'p5') {
+                                        document.getElementById('final-secret').classList.add('reveal-final');
+                                        startConfetti();
+                                    }
+                                }, 800);
+                            }
+                        };
+                    }).catch(() => {
+                        currentVid++;
+                        playNext();
+                    });
+                }
+            }
+            playNext();
+        }
+
+        function startConfetti() {
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#c5a028', '#ffffff'] });
+        }
+    </script>
+</body>
+</html>
